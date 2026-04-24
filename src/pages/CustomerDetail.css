@@ -1,0 +1,127 @@
+.customer-info-header {
+  margin-bottom: 24px;
+}
+
+.profile-card {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.avatar-large {
+  width: 80px;
+  height: 80px;
+  border-radius: 24px;
+  background: var(--app-gradient-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 32px;
+  font-weight: 800;
+  margin-bottom: 16px;
+  box-shadow: 0 8px 20px rgba(124, 77, 255, 0.3);
+}
+
+.profile-card h2 {
+  font-size: 24px;
+  font-weight: 800;
+  margin: 0 0 4px;
+  color: white;
+}
+
+.profile-card p {
+  color: var(--ion-color-medium);
+  margin: 0 0 20px;
+}
+
+.balance-pill {
+  background: rgba(255, 255, 255, 0.05);
+  padding: 12px 20px;
+  border-radius: 16px;
+  width: 100%;
+}
+
+.balance-pill .label {
+  display: block;
+  font-size: 12px;
+  color: var(--ion-color-medium);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.balance-pill .value {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.balance-pill .value.debt { color: var(--ion-color-danger); }
+.balance-pill .value.credit { color: var(--ion-color-success); }
+
+.balance-pill .value small {
+  font-size: 12px;
+  font-weight: 400;
+  opacity: 0.8;
+}
+
+.tx-list {
+  background: transparent;
+  padding: 0;
+}
+
+.tx-item {
+  display: flex;
+  padding: 16px;
+  margin-bottom: 12px;
+  gap: 16px;
+}
+
+.tx-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tx-icon.debt { background: rgba(235, 68, 90, 0.15); color: #eb445a; }
+.tx-icon.payment { background: rgba(45, 211, 111, 0.15); color: #2dd36f; }
+
+.tx-details {
+  flex-grow: 1;
+}
+
+.tx-type {
+  font-weight: 600;
+  font-size: 15px;
+  color: white;
+}
+
+.tx-amount {
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.tx-amount.debt { color: #eb445a; }
+.tx-amount.payment { color: #2dd36f; }
+
+.tx-desc {
+  font-size: 13px;
+  color: var(--ion-color-medium);
+  margin: 4px 0 8px;
+}
+
+.tx-footer {
+  font-size: 11px;
+  color: var(--ion-color-medium);
+}
+
+.tx-footer IonBadge {
+  --padding-start: 6px;
+  --padding-end: 6px;
+  font-size: 10px;
+}

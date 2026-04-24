@@ -1,0 +1,47 @@
+.customer-context {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.customer-context p {
+  font-size: 12px;
+  color: var(--ion-color-medium);
+  text-transform: uppercase;
+  margin: 0 0 4px;
+}
+
+.customer-context h3 {
+  font-size: 20px;
+  font-weight: 700;
+  margin: 0;
+  color: white;
+}
+
+.custom-segment {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 12px;
+  padding: 4px;
+  margin-bottom: 24px;
+}
+
+.custom-segment ion-segment-button {
+  --indicator-color: var(--ion-color-primary);
+  --color: var(--ion-color-medium);
+  --color-checked: white;
+  min-height: 44px;
+}
+
+.save-button.debt {
+  --background: linear-gradient(135deg, #ff4d4d 0%, #f44336 100%);
+  --box-shadow: 0 4px 15px rgba(244, 67, 54, 0.3);
+}
+
+.save-button.payment {
+  --background: linear-gradient(135deg, #00e676 0%, #4caf50 100%);
+  --box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+}
+
+IonTextarea {
+  --padding-top: 12px;
+  --padding-bottom: 12px;
+}

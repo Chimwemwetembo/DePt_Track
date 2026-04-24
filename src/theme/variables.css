@@ -1,0 +1,83 @@
+/* Ionic Variables and Custom Design System */
+:root {
+  /** Ionic Colors **/
+  --ion-color-primary: #7c4dff;
+  --ion-color-primary-rgb: 124, 77, 255;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #6d44e0;
+  --ion-color-primary-tint: #895fff;
+
+  --ion-color-secondary: #00d2ff;
+  --ion-color-secondary-rgb: 0, 210, 255;
+  --ion-color-secondary-contrast: #ffffff;
+  --ion-color-secondary-contrast-rgb: 255, 255, 255;
+  --ion-color-secondary-shade: #00b9e0;
+  --ion-color-secondary-tint: #1ad7ff;
+
+  --ion-color-tertiary: #ff00c1;
+  --ion-color-tertiary-rgb: 255, 0, 193;
+  --ion-color-tertiary-contrast: #ffffff;
+  --ion-color-tertiary-contrast-rgb: 255, 255, 255;
+  --ion-color-tertiary-shade: #e000aa;
+  --ion-color-tertiary-tint: #ff1ac7;
+
+  --ion-color-success: #2dd36f;
+  --ion-color-warning: #ffc409;
+  --ion-color-danger: #eb445a;
+  --ion-color-medium: #92949c;
+  --ion-color-light: #f4f5f8;
+
+  /* Custom App Theme - Glassmorphism & Dark Mode */
+  --app-bg: #0f172a;
+  --app-card-bg: rgba(30, 41, 59, 0.7);
+  --app-card-border: rgba(255, 255, 255, 0.1);
+  --app-glass-blur: blur(12px);
+  
+  --app-gradient-primary: linear-gradient(135deg, #7c4dff 0%, #00d2ff 100%);
+  --app-gradient-surface: linear-gradient(180deg, rgba(30, 41, 59, 0.8) 0%, rgba(15, 23, 42, 0.9) 100%);
+
+  --ion-background-color: var(--app-bg);
+  --ion-text-color: #f8fafc;
+  --ion-item-background: transparent;
+  
+  --ion-font-family: 'Outfit', 'Inter', sans-serif;
+}
+
+/* Base Styles */
+body {
+  background: var(--app-bg);
+  font-family: var(--ion-font-family);
+}
+
+.glass-card {
+  background: var(--app-card-bg);
+  backdrop-filter: var(--app-glass-blur);
+  -webkit-backdrop-filter: var(--app-glass-blur);
+  border: 1px solid var(--app-card-border);
+  border-radius: 20px;
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+}
+
+.gradient-text {
+  background: var(--app-gradient-primary);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-weight: 800;
+}
+
+.fab-button-custom {
+  --background: var(--app-gradient-primary);
+  --border-radius: 16px;
+  --box-shadow: 0 4px 15px rgba(124, 77, 255, 0.4);
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.4s ease-out forwards;
+}

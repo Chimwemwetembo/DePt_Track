@@ -1,0 +1,39 @@
+.form-container {
+  padding-top: 20px;
+}
+
+.form-card {
+  padding: 24px;
+}
+
+.custom-input {
+  --background: rgba(255, 255, 255, 0.05);
+  --border-radius: 12px;
+  --border-color: rgba(255, 255, 255, 0.1);
+  --highlight-color-focused: var(--ion-color-primary);
+  margin-bottom: 8px;
+}
+
+.input-icon {
+  margin-right: 12px;
+  color: var(--ion-color-primary);
+}
+
+.save-button {
+  --background: var(--app-gradient-primary);
+  --border-radius: 12px;
+  --box-shadow: 0 4px 15px rgba(124, 77, 255, 0.3);
+  height: 56px;
+  font-weight: 700;
+  margin-top: 32px;
+}
+
+IonLabel {
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+IonInput {
+  --padding-top: 12px;
+  --padding-bottom: 12px;
+}

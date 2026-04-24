@@ -1,0 +1,74 @@
+.custom-searchbar {
+  --background: var(--app-card-bg);
+  --color: white;
+  --placeholder-color: var(--ion-color-medium);
+  --icon-color: var(--ion-color-primary);
+  --border-radius: 12px;
+  padding: 8px 16px;
+}
+
+.customer-list {
+  background: transparent;
+  padding: 0;
+}
+
+.customer-item {
+  --padding-start: 16px;
+  --padding-end: 16px;
+  --inner-padding-end: 0;
+  margin-bottom: 12px;
+  --background: var(--app-card-bg);
+}
+
+.customer-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--app-gradient-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-weight: 700;
+  font-size: 18px;
+  margin-right: 16px;
+}
+
+.customer-item h2 {
+  font-weight: 700;
+  font-size: 16px;
+  margin-bottom: 2px;
+  color: white;
+}
+
+.customer-item p {
+  font-size: 13px;
+  color: var(--ion-color-medium);
+}
+
+.balance-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.balance-info IonBadge {
+  --padding-start: 8px;
+  --padding-end: 8px;
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-top: 100px;
+  gap: 16px;
+}
+
+.empty-state p {
+  color: var(--ion-color-medium);
+  font-size: 16px;
+}
