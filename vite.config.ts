@@ -10,6 +10,13 @@ export default defineConfig({
     react(),
     legacy()
   ],
+  optimizeDeps: {
+    exclude: ['jeep-sqlite', '@capacitor-community/sqlite', 'sql.js'],
+    esbuildOptions: {
+      minifyIdentifiers: false,
+      keepNames: true,
+    }
+  },
   test: {
     globals: true,
     environment: 'jsdom',

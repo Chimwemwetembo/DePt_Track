@@ -13,6 +13,7 @@ import { Wallet } from 'lucide-react';
 import './Login.css';
 
 const Signup: React.FC = () => {
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -21,11 +22,11 @@ const Signup: React.FC = () => {
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !password) return;
+    if (!name || !email || !password) return;
 
     setLoading(true);
     try {
-      await authService.registerWithEmail(email, password);
+      await authService.registerWithEmail(email, password, name);
       history.replace('/dashboard');
     } catch (error: any) {
       present({
@@ -65,6 +66,16 @@ const Signup: React.FC = () => {
           </div>
 
           <form onSubmit={handleSignup} className="auth-form">
+            <IonInput
+              className="auth-input-modern"
+              type="text"
+              label="Full Name"
+              labelPlacement="floating"
+              fill="solid"
+              value={name}
+              onIonInput={e => setName(e.detail.value!)}
+              required
+            />
             <IonInput
               className="auth-input-modern"
               type="email"

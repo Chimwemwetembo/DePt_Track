@@ -1,43 +1,163 @@
-import { Network } from '@capacitor/network';
-import { dbService } from './db.service';
+import { collection, doc, setDoc, writeBatch, getDocs, query, where, deleteDoc, onSnapshot } from 'firebase/firestore';
 import { db as firestore } from './firebase.config';
-import { collection, doc, setDoc, writeBatch } from 'firebase/firestore';
+import { dbService } from './db.service';
+import { Network } from '@capacitor/network';
 
 class SyncService {
   private isOnline: boolean = true;
   private currentUserId: string | null = null;
+  private unsubscribers: (() => void)[] = [];
+  private syncStatus: 'connected' | 'syncing' | 'offline' | 'error' = 'connected';
+  private lastSyncTime: string | null = null;
+  private statusListeners: ((status: any) => void)[] = [];
+
+  constructor() {
+    this.initNetwork();
+  }
+
+  onStatusChange(callback: (status: any) => void) {
+    this.statusListeners.push(callback);
+    return () => {
+      this.statusListeners = this.statusListeners.filter(l => l !== callback);
+    };
+  }
+
+  private notifyStatus() {
+    this.statusListeners.forEach(l => l({
+      status: this.syncStatus,
+      lastSync: this.lastSyncTime,
+      userId: this.currentUserId
+    }));
+  }
+
+  getStatus() {
+    return {
+      status: this.syncStatus,
+      lastSync: this.lastSyncTime,
+      userId: this.currentUserId
+    };
+  }
+
+  private async initNetwork() {
+    this.isOnline = navigator.onLine;
+    this.syncStatus = this.isOnline ? 'connected' : 'offline';
+    this.notifyStatus();
+    
+    const handleStatusChange = (online: boolean) => {
+      this.isOnline = online;
+      this.syncStatus = online ? 'connected' : 'offline';
+      this.notifyStatus();
+      if (this.isOnline && this.currentUserId) {
+        this.sync();
+        this.setupListeners();
+      }
+    };
+
+    window.addEventListener('online', () => handleStatusChange(true));
+    window.addEventListener('offline', () => handleStatusChange(false));
+  }
 
   async initialize(userId: string) {
+    if (!userId) {
+      console.error('[Sync] CANNOT INITIALIZE: userId is empty');
+      return;
+    }
     this.currentUserId = userId;
-    const status = await Network.getStatus();
-    this.isOnline = status.connected;
+    console.log('[Sync] Initializing for user:', userId);
 
-    Network.addListener('networkStatusChange', status => {
-      this.isOnline = status.connected;
-      if (this.isOnline) {
-        this.sync();
-      }
-    });
-
-    // Initial sync check
+    // Initial sync
     if (this.isOnline) {
-      try {
-        await this.sync();
-      } catch (err) {
-        console.warn('Initial sync failed:', err);
-      }
+      this.sync();
+      this.setupListeners();
     }
   }
 
+  private setupListeners() {
+    if (!this.currentUserId || !this.isOnline) return;
+    
+    // Clear old listeners
+    this.unsubscribers.forEach(unsub => unsub());
+    this.unsubscribers = [];
+
+    console.log('[Sync] Setting up simplified real-time snapshot listeners...');
+
+    // 1. Listen for Customers
+    const qCust = query(collection(firestore, 'customers'), where('userId', '==', this.currentUserId));
+    const unsubCust = onSnapshot(qCust, async (snapshot) => {
+      const cloudIds = snapshot.docs.map(doc => doc.id);
+      
+      // Update/Add everything from cloud
+      for (const doc of snapshot.docs) {
+        await dbService.importCustomer({ ...doc.data(), id: doc.id }, this.currentUserId!);
+      }
+
+      // Remove anything local that's not in cloud (Handle Deletions)
+      const localCustomers = await dbService.getCustomers();
+      for (const local of localCustomers) {
+        if (local.synced === 1 && !cloudIds.includes(local.id)) {
+          console.log('[Sync] Removing local customer not found in cloud snapshot:', local.id);
+          await dbService.hardDeleteCustomer(local.id);
+        }
+      }
+    }, (err) => console.error('[Sync] Customer snapshot error:', err));
+    this.unsubscribers.push(unsubCust);
+
+    // 2. Listen for Transactions
+    const qTx = query(collection(firestore, 'transactions'), where('userId', '==', this.currentUserId));
+    const unsubTx = onSnapshot(qTx, async (snapshot) => {
+      const cloudIds = snapshot.docs.map(doc => doc.id);
+      
+      // Update/Add everything from cloud
+      for (const doc of snapshot.docs) {
+        await dbService.importTransaction({ ...doc.data(), id: doc.id }, this.currentUserId!);
+      }
+
+      // Remove anything local that's not in cloud (Handle Deletions)
+      const localTxs = await dbService.getAllTransactions();
+      for (const local of localTxs) {
+        if (local.synced === 1 && !cloudIds.includes(local.id)) {
+          console.log('[Sync] Removing local transaction not found in cloud snapshot:', local.id);
+          await dbService.hardDeleteTransaction(local.id);
+        }
+      }
+    }, (err) => console.error('[Sync] Transaction snapshot error:', err));
+    this.unsubscribers.push(unsubTx);
+  }
+
   async sync() {
-    if (!this.isOnline || !this.currentUserId) return;
+    if (!this.currentUserId) {
+      console.warn('[Sync] Sync requested but currentUserId is NULL. Attempting to recover...');
+      const dbUserId = (dbService as any).currentUserId;
+      if (dbUserId) {
+        this.currentUserId = dbUserId;
+      }
+    }
+
+    if (!this.isOnline || !this.currentUserId) {
+      return;
+    }
 
     try {
-      console.log('Starting sync for user', this.currentUserId);
-      const { getDocs, query, collection: fireCollection, where, setDoc } = await import('firebase/firestore');
+      this.syncStatus = 'syncing';
+      this.notifyStatus();
+      console.log('[Sync] Starting synchronization pulse...');
       
-      // --- 1. Fetch Cloud Data ---
-      const customersCol = fireCollection(firestore, 'customers');
+      const deletedCustomers = await dbService.getDeletedCustomers();
+      const deletedTransactions = await dbService.getDeletedTransactions();
+      
+      if (deletedCustomers.length > 0 || deletedTransactions.length > 0) {
+        for (const dc of deletedCustomers) {
+          await deleteDoc(doc(firestore, 'customers', dc.id));
+          await dbService.hardDeleteCustomer(dc.id);
+        }
+        for (const dt of deletedTransactions) {
+          await deleteDoc(doc(firestore, 'transactions', dt.id));
+          await dbService.hardDeleteTransaction(dt.id);
+        }
+        await new Promise(resolve => setTimeout(resolve, 1000));
+      }
+
+      const customersCol = collection(firestore, 'customers');
       const qCust = query(customersCol, where('userId', '==', this.currentUserId));
       const snapshotCust = await getDocs(qCust);
       
@@ -45,15 +165,13 @@ class SyncService {
       for (const docSnapshot of snapshotCust.docs) {
         const data = docSnapshot.data();
         cloudCustomerIds.add(data.id);
-        
-        // Save customer locally if not exists
-        const cust = await dbService.getCustomerById(data.id);
-        if (!cust) {
-          await dbService.importCustomer(data);
+        const localCust = await dbService.getCustomerById(data.id);
+        if (!localCust) {
+          await dbService.importCustomer(data, this.currentUserId);
         }
       }
 
-      const transactionsCol = fireCollection(firestore, 'transactions');
+      const transactionsCol = collection(firestore, 'transactions');
       const qTx = query(transactionsCol, where('userId', '==', this.currentUserId));
       const snapshotTx = await getDocs(qTx);
       
@@ -61,27 +179,27 @@ class SyncService {
       for (const docSnapshot of snapshotTx.docs) {
         const data = docSnapshot.data();
         cloudTxIds.add(data.id);
-        
-        // Save transaction locally if not exists
-        await dbService.importTransaction(data);
+        await dbService.importTransaction(data, this.currentUserId);
       }
 
-      // --- 2. Push Local Data ---
       const batch = writeBatch(firestore);
-      let operations = 0;
+      let ops = 0;
 
-      // Push Unsynced Customers (wait, we need to track if customers are synced!)
-      // To simplify, we can just push ALL local customers that aren't in the cloud.
       const localCustomers = await dbService.getCustomers();
+      const syncedCustomerIds: string[] = [];
       for (const cust of localCustomers) {
         if (!cloudCustomerIds.has(cust.id)) {
-          const custRef = doc(fireCollection(firestore, 'customers'), cust.id);
+          const custRef = doc(collection(firestore, 'customers'), cust.id);
           batch.set(custRef, {
             ...cust,
             userId: this.currentUserId,
+            synced: 1,
             updatedAt: new Date().toISOString()
           });
-          operations++;
+          syncedCustomerIds.push(cust.id);
+          ops++;
+        } else if (cust.synced === 0) {
+          syncedCustomerIds.push(cust.id);
         }
       }
 
@@ -90,7 +208,7 @@ class SyncService {
 
       for (const tx of unsyncedTransactions) {
         if (!cloudTxIds.has(tx.id)) {
-          const txRef = doc(fireCollection(firestore, 'transactions'), tx.id);
+          const txRef = doc(collection(firestore, 'transactions'), tx.id);
           batch.set(txRef, {
             ...tx,
             userId: this.currentUserId,
@@ -98,41 +216,55 @@ class SyncService {
             updatedAt: new Date().toISOString()
           });
           syncedTxIds.push(tx.id);
-          operations++;
+          ops++;
         } else {
-           // Already in cloud, just mark synced
            syncedTxIds.push(tx.id);
         }
       }
 
-      if (operations > 0) {
+      if (ops > 0) {
         await batch.commit();
       }
       if (syncedTxIds.length > 0) {
         await dbService.markAsSynced(syncedTxIds);
       }
+      if (syncedCustomerIds.length > 0) {
+        await dbService.markCustomersAsSynced(syncedCustomerIds);
+      }
       
-      console.log(`Sync complete. Pushed ${operations} records.`);
-    } catch (error) {
-      console.error('Sync failed', error);
+      this.lastSyncTime = new Date().toLocaleTimeString();
+      this.syncStatus = 'connected';
+      this.notifyStatus();
+      console.log('[Sync] Success! Pulse complete. Pushed', ops, 'records.');
+    } catch (error: any) {
+      this.syncStatus = 'error';
+      this.notifyStatus();
+      console.error('[Sync] ERROR during synchronization:', error);
+      if (error.message && error.message.includes('FAILED_PRECONDITION')) {
+        console.error('[Sync] CRITICAL: Firestore requires an index. Check browser console for the link.');
+      }
     }
   }
 
   async clearCloudData() {
-    if (!this.isOnline || !this.currentUserId) return;
+    if (!this.currentUserId) return;
     try {
-      const { getDocs, deleteDoc, query, where } = await import('firebase/firestore');
+      const { getDocs, query, where, collection, writeBatch } = await import('firebase/firestore');
       const transactionsCol = collection(firestore, 'transactions');
-      const q = query(transactionsCol, where('userId', '==', this.currentUserId));
-      const snapshot = await getDocs(q);
+      const customersCol = collection(firestore, 'customers');
+      
+      const qTx = query(transactionsCol, where('userId', '==', this.currentUserId));
+      const qCust = query(customersCol, where('userId', '==', this.currentUserId));
+      
+      const snapshotTx = await getDocs(qTx);
+      const snapshotCust = await getDocs(qCust);
       
       const batch = writeBatch(firestore);
-      snapshot.docs.forEach((doc) => {
-        batch.delete(doc.ref);
-      });
+      snapshotTx.docs.forEach((doc) => batch.delete(doc.ref));
+      snapshotCust.docs.forEach((doc) => batch.delete(doc.ref));
       
       await batch.commit();
-      console.log('Cloud transactions cleared for user');
+      console.log('Cloud data cleared for user');
     } catch (error) {
       console.error('Cloud reset failed', error);
     }

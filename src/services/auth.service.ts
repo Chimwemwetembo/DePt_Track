@@ -3,10 +3,13 @@ import {
   createUserWithEmailAndPassword, 
   signOut,
   signInWithPopup,
+  signInWithRedirect,
   User,
-  onAuthStateChanged
+  onAuthStateChanged,
+  updateProfile
 } from 'firebase/auth';
 import { auth, googleProvider } from './firebase.config';
+import { Capacitor } from '@capacitor/core';
 
 class AuthService {
   async loginWithEmail(email: string, pass: string): Promise<User> {
@@ -14,14 +17,22 @@ class AuthService {
     return cred.user;
   }
 
-  async registerWithEmail(email: string, pass: string): Promise<User> {
+  async registerWithEmail(email: string, pass: string, name: string): Promise<User> {
     const cred = await createUserWithEmailAndPassword(auth, email, pass);
+    await updateProfile(cred.user, { displayName: name });
     return cred.user;
   }
 
-  async loginWithGoogle(): Promise<User> {
-    const cred = await signInWithPopup(auth, googleProvider);
-    return cred.user;
+  async loginWithGoogle(): Promise<User | void> {
+    const isNative = Capacitor.isNativePlatform();
+    
+    if (isNative) {
+      // Popups are often blocked in mobile webviews/apps
+      return await signInWithRedirect(auth, googleProvider);
+    } else {
+      const cred = await signInWithPopup(auth, googleProvider);
+      return cred.user;
+    }
   }
 
   async logout(): Promise<void> {

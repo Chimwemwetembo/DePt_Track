@@ -2,7 +2,8 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { dbService } from '../services/db.service';
 import { syncService } from '../services/sync.service';
 import { authService } from '../services/auth.service';
-import { User } from 'firebase/auth';
+import { User, getRedirectResult } from 'firebase/auth';
+import { auth } from '../services/firebase.config';
 
 interface AppContextType {
   isInitialized: boolean;
@@ -23,6 +24,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // 1. Listen for Auth Changes
   useEffect(() => {
+    // Handle redirect result (important for mobile)
+    getRedirectResult(auth).catch(err => {
+      console.error('Redirect login error', err);
+    });
+
     const unsubscribe = authService.onAuthStateChanged((user) => {
       setCurrentUser(user);
       setAuthLoading(false);

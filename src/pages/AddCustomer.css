@@ -1,5 +1,5 @@
 .form-container {
-  padding-top: 20px;
+  padding-top: 32px;
 }
 
 .form-card {
@@ -25,7 +25,7 @@
   --box-shadow: 0 4px 15px rgba(124, 77, 255, 0.3);
   height: 56px;
   font-weight: 700;
-  margin-top: 32px;
+  margin-top: 12px;
 }
 
 IonLabel {

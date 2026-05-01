@@ -9,6 +9,7 @@ import AddCustomer from './pages/AddCustomer';
 import AddTransaction from './pages/AddTransaction';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
+import Profile from './pages/Profile';
 import { AppProvider, useAppContext } from './context/AppContext';
 
 /* Core CSS required for Ionic components to work properly */
@@ -80,6 +81,9 @@ const ProtectedRoutes: React.FC = () => {
         </Route>
         <Route exact path="/add-transaction/:customerId">
           {currentUser ? <AddTransaction /> : <Redirect to="/login" />}
+        </Route>
+        <Route exact path="/profile">
+          {currentUser ? <Profile /> : <Redirect to="/login" />}
         </Route>
         
         <Route exact path="/">

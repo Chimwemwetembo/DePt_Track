@@ -17,6 +17,7 @@ import {
 } from '@ionic/react';
 import { User, Phone, Check } from 'lucide-react';
 import { dbService } from '../services/db.service';
+import { syncService } from '../services/sync.service';
 import './AddCustomer.css';
 import { useAppContext } from '../context/AppContext';
 
@@ -46,6 +47,7 @@ const AddCustomer: React.FC = () => {
         duration: 2000,
         color: 'success'
       });
+      syncService.sync(); // Trigger sync in background
       router.push('/customers', 'root');
     } catch (error: any) {
       console.error('Customer creation error:', error);
@@ -67,6 +69,22 @@ const AddCustomer: React.FC = () => {
             <IonBackButton defaultHref="/customers" />
           </IonButtons>
           <IonTitle>Add Customer</IonTitle>
+          <IonButtons slot="end">
+            <IonButton 
+              onClick={handleSave} 
+              disabled={loading || !isInitialized}
+              style={{ 
+                '--background': 'var(--app-gradient-primary)', 
+                '--border-radius': '10px',
+                '--color': 'white',
+                'width': '36px',
+                'height': '36px',
+                '--box-shadow': '0 4px 10px rgba(124, 77, 255, 0.3)'
+              }}
+            >
+              <Check size={22} />
+            </IonButton>
+          </IonButtons>
         </IonToolbar>
       </IonHeader>
       <IonContent className="ion-padding">
@@ -96,16 +114,6 @@ const AddCustomer: React.FC = () => {
                 placeholder="Enter phone number"
               />
             </IonItem>
-
-            <IonButton 
-              expand="block" 
-              className="save-button ion-margin-top" 
-              onClick={handleSave}
-              disabled={loading || !isInitialized}
-            >
-              {loading ? 'Saving...' : 'Create Customer'}
-              <span slot="end"><Check size={20} /></span>
-            </IonButton>
           </div>
         </div>
       </IonContent>

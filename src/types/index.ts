@@ -5,6 +5,7 @@ export interface Customer {
   createdAt: string;
   updatedAt?: string;
   balance?: number; // Calculated field
+  synced: number;
 }
 
 export type TransactionType = 'debt' | 'payment';

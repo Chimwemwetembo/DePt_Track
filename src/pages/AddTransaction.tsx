@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react'; // HMR trigger
 import { 
   IonContent, 
   IonHeader, 
@@ -19,6 +19,7 @@ import {
 } from '@ionic/react';
 import { useParams } from 'react-router-dom';
 import { dbService } from '../services/db.service';
+import { syncService } from '../services/sync.service';
 import { Customer } from '../types';
 import { DollarSign, FileText, Check } from 'lucide-react';
 import './AddTransaction.css';
@@ -65,6 +66,7 @@ const AddTransaction: React.FC = () => {
         duration: 2000,
         color: 'success'
       });
+      syncService.sync(); // Trigger sync in background
       router.goBack();
     } catch (error) {
       present({
@@ -85,6 +87,22 @@ const AddTransaction: React.FC = () => {
             <IonBackButton />
           </IonButtons>
           <IonTitle>New Transaction</IonTitle>
+          <IonButtons slot="end">
+            <IonButton 
+              onClick={handleSave} 
+              disabled={loading}
+              style={{ 
+                '--background': 'var(--app-gradient-primary)', 
+                '--border-radius': '10px',
+                '--color': 'white',
+                'width': '36px',
+                'height': '36px',
+                '--box-shadow': '0 4px 10px rgba(124, 77, 255, 0.3)'
+              }}
+            >
+              <Check size={22} />
+            </IonButton>
+          </IonButtons>
         </IonToolbar>
       </IonHeader>
       <IonContent className="ion-padding">
@@ -134,15 +152,6 @@ const AddTransaction: React.FC = () => {
               />
             </IonItem>
 
-            <IonButton 
-              expand="block" 
-              className={`save-button ion-margin-top ${type}`}
-              onClick={handleSave}
-              disabled={loading}
-            >
-              {loading ? 'Processing...' : `Record ${type === 'debt' ? 'Debt' : 'Payment'}`}
-              <span slot="end"><Check size={20} /></span>
-            </IonButton>
           </div>
         </div>
       </IonContent>

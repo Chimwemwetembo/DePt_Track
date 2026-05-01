@@ -19,17 +19,18 @@ import {
   useIonAlert,
   useIonRouter
 } from '@ionic/react';
-import { Plus, Users, TrendingUp, TrendingDown, Wallet, RefreshCw, Trash2, LogOut } from 'lucide-react';
+import { Plus, Users, User, TrendingUp, TrendingDown, Wallet, RefreshCw, Trash2, LogOut } from 'lucide-react';
 import { dbService } from '../services/db.service';
 import { syncService } from '../services/sync.service';
 import { useAppContext } from '../context/AppContext';
 import './Dashboard.css';
 
 const Dashboard: React.FC = () => {
-  const { isInitialized, sync, logout } = useAppContext();
+  const { isInitialized, isOnline, sync, logout } = useAppContext();
   const [summary, setSummary] = useState({ totalDebt: 0, totalPayments: 0, totalCustomers: 0 });
   const [storageType, setStorageType] = useState('Checking...');
   const [presentAlert] = useIonAlert();
+  const [syncInfo, setSyncInfo] = useState(syncService.getStatus());
   const router = useIonRouter();
 
   const loadSummary = async () => {
@@ -41,12 +42,25 @@ const Dashboard: React.FC = () => {
   useEffect(() => {
     if (isInitialized) {
       loadSummary();
+      const unsubscribe = dbService.subscribe(() => {
+        console.log('[Dashboard] Data change detected, refreshing...');
+        loadSummary();
+      });
+      
+      const unsubSync = syncService.onStatusChange((status) => {
+        setSyncInfo(status);
+      });
+
+      return () => {
+        unsubscribe();
+        unsubSync();
+      };
     }
   }, [isInitialized]);
 
   const handleRefresh = async (event?: CustomEvent<RefresherEventDetail>) => {
-    await loadSummary();
     await sync();
+    await loadSummary();
     if (event) event.detail.complete();
   };
 
@@ -93,8 +107,26 @@ const Dashboard: React.FC = () => {
         <IonToolbar>
           <IonTitle className="gradient-text">DePt Track</IonTitle>
           <IonButtons slot="end">
+            <IonButton 
+              routerLink="/add-customer" 
+              className="header-add-button"
+              style={{ 
+                '--background': 'var(--app-gradient-primary)', 
+                '--border-radius': '10px',
+                '--color': 'white',
+                'width': '36px',
+                'height': '36px',
+                'marginRight': '8px',
+                '--box-shadow': '0 4px 10px rgba(124, 77, 255, 0.3)'
+              }}
+            >
+              <Plus size={22} />
+            </IonButton>
             <IonButton onClick={() => handleRefresh()}>
               <RefreshCw size={20} color="var(--ion-color-primary)" />
+            </IonButton>
+            <IonButton routerLink="/profile">
+              <User size={20} color="var(--ion-color-primary)" />
             </IonButton>
             <IonButton onClick={handleReset} color="danger">
               <Trash2 size={20} />
@@ -116,7 +148,28 @@ const Dashboard: React.FC = () => {
             <h1 className="amount">K {((summary.totalDebt || 0) - (summary.totalPayments || 0)).toLocaleString()}</h1>
             <div className="status-badge">
               <span className="dot"></span>
-              {storageType} | Live Sync Active
+              {storageType}
+            </div>
+          </div>
+
+          <div className="glass-card sync-status-card ion-margin-top animate-fade-in" style={{ animationDelay: '0.05s' }}>
+            <div className="flex-between">
+              <div className="sync-info">
+                <p className="label">Cloud Sync</p>
+                <div className={`sync-indicator ${syncInfo.status}`}>
+                  <span className="dot"></span>
+                  <span className="status-text">{syncInfo.status === 'connected' ? 'Connected' : syncInfo.status === 'syncing' ? 'Syncing...' : syncInfo.status === 'error' ? 'Sync Error' : 'Offline'}</span>
+                </div>
+                <p className="sub-label">Account: {syncInfo.userId?.substring(0, 12)}...</p>
+                <p className="sub-label">Last Sync: {syncInfo.lastSync || 'Never'}</p>
+              </div>
+              <IonButton 
+                fill="clear" 
+                onClick={() => handleRefresh()}
+                disabled={syncInfo.status === 'syncing'}
+              >
+                <RefreshCw size={24} className={syncInfo.status === 'syncing' ? 'spin' : ''} />
+              </IonButton>
             </div>
           </div>
         </div>
@@ -183,11 +236,6 @@ const Dashboard: React.FC = () => {
           </IonGrid>
         </div>
 
-        <IonFab vertical="bottom" horizontal="end" slot="fixed">
-          <IonFabButton className="fab-button-custom" routerLink="/add-customer">
-            <Plus size={28} color="white" />
-          </IonFabButton>
-        </IonFab>
       </IonContent>
     </IonPage>
   );

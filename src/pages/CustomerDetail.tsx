@@ -22,19 +22,22 @@ import {
   useIonAlert
 } from '@ionic/react';
 import { useParams, useHistory } from 'react-router-dom';
-import { Plus, ArrowUpRight, ArrowDownLeft, Calendar, Trash2 } from 'lucide-react';
+import { Plus, ArrowUpRight, ArrowDownLeft, Calendar, Trash2, Info } from 'lucide-react';
 import { dbService } from '../services/db.service';
+import { syncService } from '../services/sync.service';
 import { Customer, Transaction } from '../types';
 import { format } from 'date-fns';
 import './CustomerDetail.css';
 
 import { useAppContext } from '../context/AppContext';
+import { useIonToast } from '@ionic/react';
 
 const CustomerDetail: React.FC = () => {
   const { isInitialized } = useAppContext();
   const { id } = useParams<{ id: string }>();
   const history = useHistory();
   const [presentAlert] = useIonAlert();
+  const [presentToast] = useIonToast();
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
 
@@ -55,6 +58,11 @@ const CustomerDetail: React.FC = () => {
   useEffect(() => {
     if (isInitialized) {
       loadData();
+      const unsubscribe = dbService.subscribe(() => {
+        console.log('[CustomerDetail] Data change detected, refreshing...');
+        loadData();
+      });
+      return () => unsubscribe();
     }
   }, [isInitialized, loadData]);
 
@@ -65,23 +73,40 @@ const CustomerDetail: React.FC = () => {
   };
 
   const handleDeleteCustomer = async () => {
+    console.log('Delete button clicked for customer:', id);
     presentAlert({
       header: 'Delete Customer',
-      message: `Are you sure you want to delete ${customer?.name}? This will remove all transactions associated with this customer.`,
+      subHeader: 'Permanent Action',
+      message: `Are you sure you want to delete this customer? This will remove all associated transactions.`,
       buttons: [
         {
           text: 'Cancel',
           role: 'cancel',
+          handler: () => console.log('Delete cancelled')
         },
         {
           text: 'Delete',
           role: 'destructive',
           handler: async () => {
+            console.log('Starting deletion process for:', id);
             try {
               await dbService.deleteCustomer(id!);
+              await syncService.sync(); // Push deletion to cloud
+              console.log('Deletion successful, redirecting...');
+              presentToast({
+                message: 'Customer deleted successfully',
+                duration: 2000,
+                color: 'success',
+                position: 'bottom'
+              });
               history.push('/customers');
-            } catch (error) {
-              console.error('Error deleting customer:', error);
+            } catch (error: any) {
+              console.error('Delete handler failed:', error);
+              presentToast({
+                message: 'Delete failed: ' + (error.message || 'Unknown error'),
+                duration: 3000,
+                color: 'danger'
+              });
             }
           },
         },
@@ -100,6 +125,21 @@ const CustomerDetail: React.FC = () => {
           </IonButtons>
           <IonTitle>Customer Ledger</IonTitle>
           <IonButtons slot="end">
+            <IonButton 
+              routerLink={`/add-transaction/${id}`} 
+              className="header-add-button"
+              style={{ 
+                '--background': 'var(--app-gradient-primary)', 
+                '--border-radius': '10px',
+                '--color': 'white',
+                'width': '36px',
+                'height': '36px',
+                'marginRight': '8px',
+                '--box-shadow': '0 4px 10px rgba(124, 77, 255, 0.3)'
+              }}
+            >
+              <Plus size={22} />
+            </IonButton>
             <IonButton 
               color="danger" 
               onClick={handleDeleteCustomer}
@@ -170,11 +210,6 @@ const CustomerDetail: React.FC = () => {
           </IonList>
         </div>
 
-        <IonFab vertical="bottom" horizontal="end" slot="fixed">
-          <IonFabButton className="fab-button-custom" routerLink={`/add-transaction/${id}`}>
-            <Plus size={28} color="white" />
-          </IonFabButton>
-        </IonFab>
       </IonContent>
     </IonPage>
   );

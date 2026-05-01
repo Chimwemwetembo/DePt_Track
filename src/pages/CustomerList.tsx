@@ -12,9 +12,12 @@ import {
   IonBadge,
   IonNote,
   IonButtons,
+  IonButton,
   IonBackButton,
   IonFab,
-  IonFabButton
+  IonFabButton,
+  IonRefresher,
+  IonRefresherContent
 } from '@ionic/react';
 import { Plus, User, ChevronRight } from 'lucide-react';
 import { dbService } from '../services/db.service';
@@ -24,7 +27,7 @@ import './CustomerList.css';
 import { useAppContext } from '../context/AppContext';
 
 const CustomerList: React.FC = () => {
-  const { isInitialized } = useAppContext();
+  const { isInitialized, sync } = useAppContext();
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [searchText, setSearchText] = useState('');
 
@@ -35,9 +38,20 @@ const CustomerList: React.FC = () => {
 
   useEffect(() => {
     if (isInitialized) {
-      loadCustomers();
+      sync().then(() => loadCustomers());
+      const unsubscribe = dbService.subscribe(() => {
+        console.log('[CustomerList] Data change detected, refreshing...');
+        loadCustomers();
+      });
+      return () => unsubscribe();
     }
-  }, [isInitialized]);
+  }, [isInitialized, sync]);
+
+  const handleRefresh = async (event: any) => {
+    await sync();
+    await loadCustomers();
+    event.detail.complete();
+  };
 
   const filteredCustomers = customers.filter(c => 
     c.name.toLowerCase().includes(searchText.toLowerCase()) || 
@@ -52,6 +66,23 @@ const CustomerList: React.FC = () => {
             <IonBackButton defaultHref="/dashboard" />
           </IonButtons>
           <IonTitle>Customers</IonTitle>
+          <IonButtons slot="end">
+            <IonButton 
+              routerLink="/add-customer" 
+              className="header-add-button"
+              style={{ 
+                '--background': 'var(--app-gradient-primary)', 
+                '--border-radius': '10px',
+                '--color': 'white',
+                'width': '36px',
+                'height': '36px',
+                'marginRight': '8px',
+                '--box-shadow': '0 4px 10px rgba(124, 77, 255, 0.3)'
+              }}
+            >
+              <Plus size={22} />
+            </IonButton>
+          </IonButtons>
         </IonToolbar>
         <IonToolbar>
           <IonSearchbar 
@@ -63,6 +94,9 @@ const CustomerList: React.FC = () => {
         </IonToolbar>
       </IonHeader>
       <IonContent className="ion-padding">
+        <IonRefresher slot="fixed" onIonRefresh={handleRefresh}>
+          <IonRefresherContent />
+        </IonRefresher>
         <IonList lines="none" className="customer-list animate-fade-in">
           {filteredCustomers.length === 0 ? (
             <div className="empty-state">
@@ -96,11 +130,6 @@ const CustomerList: React.FC = () => {
           )}
         </IonList>
 
-        <IonFab vertical="bottom" horizontal="end" slot="fixed">
-          <IonFabButton className="fab-button-custom" routerLink="/add-customer">
-            <Plus size={28} color="white" />
-          </IonFabButton>
-        </IonFab>
       </IonContent>
     </IonPage>
   );

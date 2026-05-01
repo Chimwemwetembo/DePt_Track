@@ -33,6 +33,7 @@
     "react-dom": "19.0.0",
     "react-router": "^5.3.4",
     "react-router-dom": "^5.3.4",
+    "sql.js": "^1.11.0",
     "uuid": "^14.0.0"
   },
   "devDependencies": {
